@@ -1,0 +1,39 @@
+"use client";
+
+import { Moon, Sun } from "lucide-react";
+import { useEffect, useState } from "react";
+
+export const THEME_KEY = "mkj-theme";
+
+/** Inline, render-blocking script: applies the theme before first paint (no flash). */
+export const themeInitScript = `(function(){try{var t=localStorage.getItem("${THEME_KEY}");var d=t?t==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d);}catch(e){document.documentElement.classList.add("dark");}})();`;
+
+export function ThemeToggle({ label }: { label: string }) {
+  const [dark, setDark] = useState<boolean | null>(null);
+  useEffect(() => setDark(document.documentElement.classList.contains("dark")), []);
+
+  function toggle() {
+    const root = document.documentElement;
+    const next = !root.classList.contains("dark");
+    root.classList.add("theme-transition");
+    root.classList.toggle("dark", next);
+    try {
+      localStorage.setItem(THEME_KEY, next ? "dark" : "light");
+    } catch {}
+    setDark(next);
+    window.setTimeout(() => root.classList.remove("theme-transition"), 400);
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={label}
+      aria-pressed={dark ?? undefined}
+      className="grid size-10 place-items-center rounded-full text-muted transition hover:bg-elevated hover:text-fg"
+    >
+      <Sun className="hidden size-[18px] dark:block" aria-hidden />
+      <Moon className="size-[18px] dark:hidden" aria-hidden />
+    </button>
+  );
+}
