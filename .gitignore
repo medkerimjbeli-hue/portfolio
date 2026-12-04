@@ -8,3 +8,6 @@ coverage
 next-env.d.ts
 .vercel
 supabase/.temp
+
+# Local Netlify folder
+.netlify
