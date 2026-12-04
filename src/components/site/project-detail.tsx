@@ -8,7 +8,7 @@ import { isPlaceholder, safeUrl } from "@/lib/utils";
 import { Container } from "@/components/ui/section";
 import { ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/motion/reveal";
-import { StatusBadge } from "./project-card";
+import { StatusBadge, isRelease } from "./project-card";
 
 function Prose({ text }: { text: string }) {
   return (
@@ -37,6 +37,7 @@ export function ProjectDetail({ project, locale, dict }: { project: Project; loc
   ).filter(([, , text]) => text && text.trim());
   const website = safeUrl(project.website_url);
   const github = safeUrl(project.github_url);
+  const isDownload = isRelease(website);
   const title = t?.title ?? project.slug;
 
   return (
@@ -51,7 +52,7 @@ export function ProjectDetail({ project, locale, dict }: { project: Project; loc
           <div className="mt-8">
             <div className="flex flex-wrap items-center gap-3">
               <StatusBadge status={project.project_status} label={d.status[project.project_status]} />
-              <span className="font-mono text-xs tracking-wider text-muted uppercase">{project.category}</span>
+              <span className="font-mono text-xs tracking-wider text-muted uppercase">{d.categories[project.category] ?? project.category}</span>
             </div>
             <h1 className="mt-5 text-4xl font-semibold tracking-tight sm:text-6xl">{title}</h1>
             {t?.summary && <p className="mt-5 max-w-3xl text-xl text-muted">{t.summary}</p>}
@@ -59,7 +60,7 @@ export function ProjectDetail({ project, locale, dict }: { project: Project; loc
               <div className="mt-8 flex flex-wrap gap-3">
                 {website && (
                   <ButtonLink href={website} external>
-                    {d.website} <ExternalLink className="size-4" aria-hidden />
+                    {isDownload ? d.releases : d.website} <ExternalLink className="size-4" aria-hidden />
                   </ButtonLink>
                 )}
                 {github && (

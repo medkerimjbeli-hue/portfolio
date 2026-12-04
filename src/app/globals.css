@@ -14,6 +14,7 @@
   /* Text-safe / fill-safe variants (WCAG AA 4.5:1 with white or on light surfaces). */
   --accent-strong: #7545e8;
   --accent-2-text: #0c72a9;
+  --accent-text: #7545e8;
   --border: #e0e3ef;
   --glow: rgb(117 69 232 / 0.18);
   --grid-line: rgb(17 19 38 / 0.045);
@@ -31,6 +32,7 @@
   --accent-2: #38bdf8;
   --accent-strong: #7c3aed;
   --accent-2-text: #38bdf8;
+  --accent-text: #a78bfa;
   --border: #282e48;
   --glow: rgb(139 92 246 / 0.28);
   --grid-line: rgb(245 245 255 / 0.04);
@@ -49,6 +51,7 @@
   --color-accent-2: var(--accent-2);
   --color-accent-strong: var(--accent-strong);
   --color-accent-2-text: var(--accent-2-text);
+  --color-accent-text: var(--accent-text);
   --color-line: var(--border);
   --color-danger: var(--danger);
   --color-success: var(--success);
@@ -105,7 +108,7 @@ body {
     font-size: 0.72rem;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .panel {
     background: var(--surface);

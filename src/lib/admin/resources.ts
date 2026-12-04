@@ -3,6 +3,9 @@
  * fields; the same definition drives the admin UI and the server-side Zod validation,
  * so there is one source of truth for what may be written to each table.
  */
+
+/** Must match the `skills_category_check` constraint (see the 20261204 migration). */
+export const SKILL_CATEGORIES = ["programming", "frameworks", "security", "tools", "media", "leadership", "development", "cybersecurity", "entrepreneurship", "other"];
 export type FieldType =
   | "text"
   | "textarea"
@@ -214,7 +217,7 @@ export const resources: Record<string, ResourceDef> = {
         label: "Category",
         type: "select",
         required: true,
-        options: ["development", "cybersecurity", "entrepreneurship", "leadership", "tools", "other"].map((v) => ({
+        options: SKILL_CATEGORIES.map((v) => ({
           value: v,
           label: v[0]!.toUpperCase() + v.slice(1),
         })),

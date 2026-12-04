@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ExternalLink, GitBranch } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { ProjectStatus } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, safeUrl } from "@/lib/utils";
 
 export interface ProjectCardData {
   slug: string;
@@ -15,6 +15,8 @@ export interface ProjectCardData {
   featured: boolean;
   technologies: string[];
   coverUrl: string | null;
+  githubUrl?: string | null;
+  websiteUrl?: string | null;
 }
 
 const statusTone: Record<ProjectStatus, string> = {
@@ -23,6 +25,11 @@ const statusTone: Record<ProjectStatus, string> = {
   archived: "text-muted border-line bg-elevated",
   pending_verification: "text-muted border-dashed border-line bg-transparent",
 };
+
+/** A GitHub release page is a download, not a website. */
+export function isRelease(url: string | null | undefined) {
+  return !!url && /^https:\/\/github\.com\/.+\/releases/.test(url);
+}
 
 export function StatusBadge({ status, label }: { status: ProjectStatus; label: string }) {
   return (
@@ -38,12 +45,16 @@ export function ProjectCard({
   locale,
   dict,
   large = false,
+  headingLevel = 3,
 }: {
   project: ProjectCardData;
   locale: Locale;
   dict: Dictionary["projects"];
   large?: boolean;
+  /** 2 where the cards sit directly under the page h1. */
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <article className="panel card-hover group relative flex h-full flex-col overflow-hidden">
       <div className={cn("relative overflow-hidden border-b border-line bg-elevated", large ? "aspect-[16/9]" : "aspect-[16/10]")}>
@@ -76,12 +87,12 @@ export function ProjectCard({
         </div>
       </div>
       <div className="flex flex-1 flex-col p-6">
-        <p className="font-mono text-[11px] tracking-wider text-muted uppercase">{project.category}</p>
-        <h3 className={cn("mt-2 font-semibold tracking-tight", large ? "text-2xl" : "text-xl")}>
+        <p className="font-mono text-[11px] tracking-wider text-muted uppercase">{dict.categories[project.category] ?? project.category}</p>
+        <Heading className={cn("mt-2 font-semibold tracking-tight", large ? "text-2xl" : "text-xl")}>
           <Link href={`/${locale}/projects/${project.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none">
             {project.title}
           </Link>
-        </h3>
+        </Heading>
         <p className="mt-3 line-clamp-3 text-muted">{project.summary}</p>
         {project.technologies.length > 0 && (
           <ul className="mt-5 flex flex-wrap gap-1.5" aria-label={dict.technologies}>
@@ -92,10 +103,35 @@ export function ProjectCard({
             ))}
           </ul>
         )}
-        <span className="mt-auto inline-flex items-center gap-1 pt-6 text-sm font-medium text-accent">
-          {dict.view}
-          <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
-        </span>
+        <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-6 text-sm">
+          <span className="inline-flex items-center gap-1 font-medium text-accent-text">
+            {dict.view}
+            <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
+          </span>
+          {/* Sit above the card-wide link overlay so they stay independently clickable. */}
+          {safeUrl(project.githubUrl) && (
+            <a
+              href={safeUrl(project.githubUrl)!}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative z-10 inline-flex items-center gap-1 text-muted hover:text-fg"
+              aria-label={`${project.title}: ${dict.github}`}
+            >
+              <GitBranch className="size-4" aria-hidden /> GitHub
+            </a>
+          )}
+          {safeUrl(project.websiteUrl) && (
+            <a
+              href={safeUrl(project.websiteUrl)!}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative z-10 inline-flex items-center gap-1 text-muted hover:text-fg"
+              aria-label={`${project.title}: ${isRelease(project.websiteUrl) ? dict.releases : dict.live}`}
+            >
+              <ExternalLink className="size-4" aria-hidden /> {isRelease(project.websiteUrl) ? dict.releases : dict.live}
+            </a>
+          )}
+        </div>
       </div>
     </article>
   );

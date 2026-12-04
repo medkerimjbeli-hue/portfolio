@@ -6,7 +6,7 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { getAchievements, getExperiences, getProfile, getProjects } from "@/lib/data/public";
 import { toProjectCard, toTimelineItem } from "@/lib/data/mappers";
 import { buildMetadata } from "@/lib/seo";
-import { formatMonth, isPlaceholder } from "@/lib/utils";
+import { formatMonth, isPlaceholder, localizeName } from "@/lib/utils";
 import { Hero } from "@/components/site/hero";
 import { ProjectCard } from "@/components/site/project-card";
 import { Timeline } from "@/components/site/timeline";
@@ -40,7 +40,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <>
-      <Hero locale={locale} dict={dict} intro={intro} portraitUrl={profile?.portrait_url ?? null} location={profile?.location ?? null} />
+      <Hero locale={locale} dict={dict} intro={intro} portraitUrl={profile?.portrait_url ?? null} location={localizeName(profile?.location, locale) || null} />
 
       <Section
         id="featured"
@@ -82,7 +82,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
       <Section id="about-preview" eyebrow={dict.home.about} title={dict.home.aboutTitle}>
         <Reveal className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
-          <p className="text-xl leading-relaxed text-muted">{isPlaceholder(bio) ? intro : bio.slice(0, 420)}</p>
+          <p className="text-xl leading-relaxed text-muted">{isPlaceholder(bio) ? intro : (bio.split(/\n{2,}/)[0] ?? bio)}</p>
           <div className="flex items-end lg:justify-end">
             <ButtonLink href={`/${locale}/about`} variant="secondary">
               {dict.home.aboutCta} <ArrowRight className="size-4" aria-hidden />
@@ -131,7 +131,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                     {a.achieved_on ? ` · ${formatMonth(a.achieved_on, locale)}` : ""}
                   </p>
                   <h3 className="mt-1 font-semibold">{pickLocalized(a.title, locale)}</h3>
-                  {a.issuer && <p className="text-sm text-muted">{a.issuer}</p>}
+                  {a.issuer && <p className="text-sm text-muted">{localizeName(a.issuer, locale)}</p>}
                 </div>
               </Reveal>
             ))}

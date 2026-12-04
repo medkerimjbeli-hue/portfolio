@@ -37,3 +37,20 @@ export function slugify(input: string) {
     .replace(/^-+|-+$/g, "")
     .slice(0, 80);
 }
+
+/**
+ * French forms of the place and institution names stored as plain text (locations, issuers,
+ * institutions). Organization names are otherwise kept as-is in both languages.
+ */
+const FR_NAMES: [RegExp, string][] = [
+  [/\bMinistry of Youth and Sports\b/g, "Ministère de la Jeunesse et des Sports"],
+  [/\bNational Youth Observatory\b/g, "Observatoire National de la Jeunesse"],
+  [/\bMinistry of Education\b/g, "Ministère de l'Éducation"],
+  [/\bHigh school\b/g, "Lycée"],
+  [/\bTunisia\b/g, "Tunisie"],
+];
+
+export function localizeName(value: string | null | undefined, locale: Locale): string {
+  if (!value) return "";
+  return locale === "fr" ? FR_NAMES.reduce((s, [re, fr]) => s.replace(re, fr), value) : value;
+}

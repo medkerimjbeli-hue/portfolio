@@ -5,8 +5,9 @@ import { isLocale, pickLocalized, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getAchievements, getCertifications, getEducation } from "@/lib/data/public";
 import { period } from "@/lib/data/mappers";
+import { certificationPeriods, learningTracks } from "@/content/portfolio";
 import { buildMetadata } from "@/lib/seo";
-import { formatMonth, isPlaceholder, safeUrl } from "@/lib/utils";
+import { formatMonth, isPlaceholder, localizeName, safeUrl } from "@/lib/utils";
 import { EmptyState, PageHeader, Section } from "@/components/ui/section";
 import { Reveal } from "@/components/motion/reveal";
 
@@ -46,7 +47,7 @@ export default async function AchievementsPage({ params }: { params: Promise<{ l
                       {a.achieved_on && ` · ${formatMonth(a.achieved_on, locale)}`}
                     </div>
                     <h2 className="mt-3 text-xl font-semibold">{pickLocalized(a.title, locale)}</h2>
-                    {a.issuer && <p className="text-muted">{a.issuer}</p>}
+                    {a.issuer && <p className="text-muted">{localizeName(a.issuer, locale)}</p>}
                     {!isPlaceholder(desc) && <p className="mt-3 text-muted">{desc}</p>}
                     {evidence && (
                       <a href={evidence} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1 text-sm text-accent">
@@ -73,9 +74,14 @@ export default async function AchievementsPage({ params }: { params: Promise<{ l
                   <BadgeCheck className="size-5 text-accent-2" aria-hidden />
                   <h3 className="mt-3 font-semibold">{pickLocalized(c.name, locale)}</h3>
                   <p className="text-sm text-muted">
-                    {c.issuer}
+                    {localizeName(c.issuer, locale)}
                     {c.issued_on && ` · ${formatMonth(c.issued_on, locale)}`}
                   </p>
+                  {certificationPeriods[c.id] && (
+                    <p className="mt-1 text-sm text-muted">
+                      {d.certifiedFor}: {certificationPeriods[c.id]}
+                    </p>
+                  )}
                   {url && (
                     <a href={url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm text-accent">
                       {d.credential} <ExternalLink className="size-3.5" aria-hidden />
@@ -88,6 +94,18 @@ export default async function AchievementsPage({ params }: { params: Promise<{ l
         </Section>
       )}
 
+      <Section eyebrow={d.learning} title={d.learning} className="border-t border-line">
+        <p className="-mt-4 mb-8 max-w-2xl text-muted">{d.learningLead}</p>
+        <ul className="flex flex-wrap gap-2">
+          {learningTracks.map((t) => (
+            <li key={t.name} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm">
+              {t.provider && <span className="mr-1.5 font-mono text-xs text-muted">{t.provider}</span>}
+              {t.name}
+            </li>
+          ))}
+        </ul>
+      </Section>
+
       {education.length > 0 && (
         <Section eyebrow={d.education} title={d.education} className="border-t border-line">
           <ul className="space-y-4">
@@ -97,7 +115,7 @@ export default async function AchievementsPage({ params }: { params: Promise<{ l
                 <div>
                   <h3 className="font-semibold">{pickLocalized(e.degree, locale) || e.institution}</h3>
                   <p className="text-sm text-muted">
-                    {e.institution} · {period(e.start_date, e.end_date, e.is_current, locale, dict.experience.present)}
+                    {localizeName(e.institution, locale)} · {period(e.start_date, e.end_date, e.is_current, locale, dict.experience.present)}
                   </p>
                 </div>
               </li>

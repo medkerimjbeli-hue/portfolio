@@ -90,7 +90,7 @@ Open <http://localhost:3000>. You're redirected to `/en` or `/fr` based on your 
 1. Create a project at <https://supabase.com>.
 2. Apply the migrations in order, using **either** of these:
    - **Supabase CLI:** `npx supabase link --project-ref <ref>` and then `npx supabase db push`.
-   - **Dashboard:** open the SQL Editor and run, in this order, `supabase/migrations/20261128000001_schema.sql`, `20261128000002_seed.sql` and `20261203000001_security_hardening.sql`. **All three are required:** the third creates the contact-form and login-throttle functions the app calls.
+   - **Dashboard:** open the SQL Editor and run every file in `supabase/migrations/` in filename order (schema, seed, security hardening, portfolio content). **All four are required:** the third creates the contact-form and login-throttle functions the app calls, and the fourth replaces the placeholder seed with the real content.
 3. Copy the project URL and anon key into `.env.local` (and later into Vercel).
 
 The schema creates:
@@ -100,18 +100,20 @@ The schema creates:
 - Localized content: project text lives in `project_translations` (one row per locale). Other tables use `jsonb` `{ "en": …, "fr": … }` columns.
 - A public `media` storage bucket limited to 5 MB and JPEG/PNG/WebP/AVIF/GIF. SVG is deliberately excluded.
 
-### Seed content
+### Portfolio content
 
-Only facts from the brief are seeded. Anything not yet verified is marked `[PLACEHOLDER]` / `[À COMPLÉTER]` and is either a draft or hidden by the UI (placeholders show "Content coming soon"):
+All public content lives in **`src/content/portfolio.ts`**: profile and biography, education, experience, projects, achievements, the JCI credential, learning tracks, skills and languages, in English and French. It was supplied by the owner and cross-checked against the GitHub READMEs.
 
-- **We Are Ben Arous**: featured, completed. The case study describes what is visible on the live site (12-delegation carousel, Leaflet/OpenStreetMap map, community discoveries, consent-gated Instagram embeds). There are no metrics.
-- **CyberGuard**: in development. The feature list is a placeholder.
-- **Space Dodge**: archived. The implementation details are a placeholder.
-- **Project First Dinar**: pending verification, **draft** (not public).
-- **Tunivisions ESGITECH**: Founding President. The description is a placeholder.
-- **National Youth Observatory Hackathon**: second place.
+- **Without Supabase** (or while a table is empty), the site renders this bundled content, so the public site is never blank.
+- **With Supabase**, `20261204000001_portfolio_content.sql` seeds the same content into the database, where it becomes editable in `/admin`. Database rows always win over the bundled content.
+- The SQL is generated from the TypeScript, so the two can't drift. After editing `portfolio.ts`, run:
 
-Edit all of it in the dashboard.
+  ```powershell
+  npx tsx scripts/content-seed.ts
+  ```
+
+- Languages, learning tracks and French skill names are bundled-only (they have no database table).
+- `tests/content.test.ts` enforces bilingual parity, https-only links, no placeholders, and that Tool4Scouts never appears.
 
 ## Administrator initialization
 
@@ -175,7 +177,7 @@ npm test
 npm run build
 ```
 
-The suite contains 114 tests across 10 files:
+The suite contains 122 tests across 11 files:
 
 | File | Covers |
 | --- | --- |
@@ -187,17 +189,21 @@ The suite contains 114 tests across 10 files:
 | `db/rls.test.ts` | **Live Postgres (PGlite):** all migrations applied, then reads/writes as anon, non-admin and admin; contact RPC limits; login throttle; revoked functions |
 | `contact-action.test.ts` | Contact server action: validation, spam traps, RPC call with hashed IP, rate-limited and failure states |
 | `admin-ui.test.tsx` | Admin search/filter/sort/pagination logic, pagination UI, empty state, reveal markup |
+| `content.test.ts` | Bundled content: EN/FR parity, https-only links, unique ids, no placeholders, Tool4Scouts excluded, category labels, CEFR languages |
 | `components.test.tsx` | Contact form a11y and localized errors, header locale switch and mobile menu, project filtering |
 | `middleware.test.ts` | Locale redirect and cookie persistence, admin fails closed without config |
 
-## Deployment (GitHub + Vercel + Supabase)
+## Deployment (Netlify + Supabase)
 
-1. Push the repository to GitHub.
-2. In Vercel, choose **New Project** and import the repository. The framework is detected as Next.js.
-3. Add the environment variables from the table above for **Production** and **Preview**. Set `NEXT_PUBLIC_SITE_URL` to your production URL.
-4. Deploy.
-5. Supabase → **Authentication → URL Configuration**: set the Site URL to your production URL.
-6. **Custom domain (later):** add it in Vercel → Domains, then update `NEXT_PUBLIC_SITE_URL` and the Supabase Site URL and redeploy.
+The site is deployed on Netlify at <https://mkj-portfolio-jbeli.netlify.app>. `netlify.toml` holds the build settings; Netlify builds Next.js through its OpenNext adapter automatically.
+
+1. Netlify → **Project configuration → Environment variables**: add the variables from the table above. Set `NEXT_PUBLIC_SITE_URL` to the production URL.
+2. Deploy, either from the CLI (`npx netlify-cli deploy --build --prod`) or by linking the GitHub repository in Netlify so each push to `main` deploys.
+3. Supabase → **Authentication → URL Configuration**: set the Site URL to the production URL.
+4. If the site shows a Netlify sign-in page, turn off **Project configuration → Access & security → Visitor access**.
+5. **Custom domain (later):** add it in Netlify → Domain management, then update `NEXT_PUBLIC_SITE_URL` and the Supabase Site URL and redeploy.
+
+Vercel works too: import the repository; the framework is detected as Next.js.
 
 Public pages are statically generated and revalidated every 5 minutes, and the sitemap every hour. Dashboard edits call `revalidatePath`, so changes appear immediately.
 

@@ -11,7 +11,8 @@ export interface TimelineItem {
 }
 
 /** Vertical timeline with an animated gradient spine. */
-export function Timeline({ items }: { items: TimelineItem[] }) {
+export function Timeline({ items, headingLevel = 3 }: { items: TimelineItem[]; headingLevel?: 2 | 3 }) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <ol className="reveal relative ml-3 border-l border-line sm:ml-0 sm:border-none">
       <span
@@ -27,7 +28,7 @@ export function Timeline({ items }: { items: TimelineItem[] }) {
           <p className="font-mono text-xs tracking-wider text-muted uppercase sm:pt-1 sm:pr-8 sm:text-right">{item.period}</p>
           <div className="sm:pl-10">
             {item.tag && <p className="eyebrow mb-2">{item.tag}</p>}
-            <h3 className="text-xl font-semibold tracking-tight">{item.title}</h3>
+            <Heading className="text-xl font-semibold tracking-tight">{item.title}</Heading>
             <p className="text-muted">{item.subtitle}</p>
             {item.body && <div className="mt-4 text-muted">{item.body}</div>}
           </div>

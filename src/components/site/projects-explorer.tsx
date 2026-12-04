@@ -47,7 +47,7 @@ export function ProjectsExplorer({
                 category === c ? "border-accent-strong bg-accent-strong text-white" : "border-line text-muted hover:border-accent/50 hover:text-fg",
               )}
             >
-              {c ?? dict.all}
+              {c === null ? dict.all : (dict.categories[c] ?? c)}
             </button>
           ))}
         </div>
@@ -82,7 +82,7 @@ export function ProjectsExplorer({
                 exit={reduce ? undefined : { opacity: 0, scale: 0.96 }}
                 transition={{ duration: 0.3 }}
               >
-                <ProjectCard project={p} locale={locale} dict={dict} />
+                <ProjectCard project={p} locale={locale} dict={dict} headingLevel={2} />
               </motion.li>
             ))}
           </AnimatePresence>

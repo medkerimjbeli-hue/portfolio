@@ -31,7 +31,7 @@ export default async function ExperiencePage({ params }: { params: Promise<{ loc
           {base.body && <p className="whitespace-pre-line">{base.body}</p>}
           {resp.length > 0 && (
             <>
-              <h4 className="mt-4 mb-2 text-sm font-medium text-fg">{dict.experience.responsibilities}</h4>
+              <h3 className="mt-4 mb-2 text-sm font-medium text-fg">{dict.experience.responsibilities}</h3>
               <ul className="list-disc space-y-1 pl-5">
                 {resp.map((r) => (
                   <li key={r}>{r}</li>
@@ -51,7 +51,7 @@ export default async function ExperiencePage({ params }: { params: Promise<{ loc
   return (
     <>
       <PageHeader eyebrow={dict.nav.experience} title={dict.experience.title} lead={dict.experience.lead} />
-      <Container className="pb-24">{items.length ? <Timeline items={items} /> : <EmptyState>{dict.experience.empty}</EmptyState>}</Container>
+      <Container className="pb-24">{items.length ? <Timeline items={items} headingLevel={2} /> : <EmptyState>{dict.experience.empty}</EmptyState>}</Container>
     </>
   );
 }

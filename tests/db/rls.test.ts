@@ -13,6 +13,12 @@ const HASH2 = "b".repeat(64);
 
 beforeAll(async () => {
   db = await createTestDb();
+  // The seeded content is all published, so add one draft to prove drafts stay hidden.
+  await asOwner(
+    db,
+    `with p as (insert into projects (slug, category, status, sort_order) values ('draft-fixture', 'web', 'draft', 99) returning id)
+     insert into project_translations (project_id, locale, title) select id, l, 'Draft Fixture' from p, unnest(array['en','fr']) l`,
+  );
 }, 60_000);
 
 describe("migrations", () => {
@@ -20,22 +26,34 @@ describe("migrations", () => {
     const slugs = await asOwner(db, "select slug, status::text, featured from projects order by sort_order");
     expect(slugs).toEqual([
       { slug: "we-are-ben-arous", status: "published", featured: true },
-      { slug: "cyberguard", status: "published", featured: true },
-      { slug: "space-dodge", status: "published", featured: false },
-      { slug: "project-first-dinar", status: "draft", featured: false },
+      { slug: "cyberguard-cli", status: "published", featured: true },
+      { slug: "space-dodge", status: "published", featured: true },
+      { slug: "sleepy", status: "published", featured: false },
+      { slug: "sixonenine", status: "published", featured: false },
+      { slug: "masroufi", status: "published", featured: false },
+      { slug: "draft-fixture", status: "draft", featured: false },
     ]);
     const tr = await asOwner(db, "select count(*)::int as n from project_translations");
-    expect(tr[0]).toEqual({ n: 8 });
+    expect(tr[0]).toEqual({ n: 14 });
+    const counts = await asOwner(
+      db,
+      `select (select count(*) from experiences)::int as e, (select count(*) from education)::int as ed,
+              (select count(*) from achievements)::int as a, (select count(*) from certifications)::int as c,
+              (select count(*) from skills)::int as s, (select count(*) from profiles)::int as p`,
+    );
+    expect(counts[0]).toEqual({ e: 10, ed: 2, a: 4, c: 1, s: 46, p: 1 });
+    const placeholders = await asOwner(db, "select count(*)::int as n from profiles where biography::text ~ 'PLACEHOLDER|COMPLÉTER'");
+    expect(placeholders[0]).toEqual({ n: 0 });
   });
 });
 
 describe("public (anon) access", () => {
   it("sees only published projects and their translations", async () => {
     const rows = await as<{ slug: string }>(db, "anon", "select slug from projects order by slug");
-    expect(rows.map((r) => r.slug)).not.toContain("project-first-dinar");
-    expect(rows).toHaveLength(3);
+    expect(rows.map((r) => r.slug)).not.toContain("draft-fixture");
+    expect(rows).toHaveLength(6);
     const tr = await as<{ title: string }>(db, "anon", "select title from project_translations");
-    expect(tr.map((t) => t.title)).not.toContain("Project First Dinar");
+    expect(tr.map((t) => t.title)).not.toContain("Draft Fixture");
   });
 
   it("cannot see drafts or archived items in any content table", async () => {
@@ -134,7 +152,7 @@ describe("authenticated non-admin", () => {
     expect(await errorAs(db, "user", "insert into projects (slug, category) values ('x', 'y')")).toMatch(/row-level security/);
     expect(await as(db, "user", "update projects set featured = true returning id")).toHaveLength(0);
     const rows = await as<{ slug: string }>(db, "user", "select slug from projects");
-    expect(rows.map((r) => r.slug)).not.toContain("project-first-dinar");
+    expect(rows.map((r) => r.slug)).not.toContain("draft-fixture");
   });
 
   it("cannot make itself an admin", async () => {
@@ -154,7 +172,7 @@ describe("admin", () => {
 
   it("can read drafts", async () => {
     const rows = await as<{ slug: string }>(db, "admin", "select slug from projects");
-    expect(rows.map((r) => r.slug)).toContain("project-first-dinar");
+    expect(rows.map((r) => r.slug)).toContain("draft-fixture");
   });
 
   it("can perform full CRUD with translations", async () => {
@@ -190,7 +208,7 @@ describe("constraints", () => {
   it.each([
     ["bad slug", "insert into projects (slug, category) values ('Bad Slug', 'x')"],
     ["javascript url", "insert into projects (slug, category, website_url) values ('ok', 'x', 'javascript:alert(1)')"],
-    ["duplicate slug", "insert into projects (slug, category) values ('cyberguard', 'x')"],
+    ["duplicate slug", "insert into projects (slug, category) values ('cyberguard-cli', 'x')"],
     ["svg media", "insert into media (path, url, mime_type, size_bytes) values ('a.svg', 'u', 'image/svg+xml', 10)"],
     ["oversized media", "insert into media (path, url, mime_type, size_bytes) values ('b.png', 'u', 'image/png', 6000000)"],
     ["end before start", "insert into experiences (organization, start_date, end_date) values ('x', '2025-01-01', '2024-01-01')"],
@@ -200,9 +218,9 @@ describe("constraints", () => {
   });
 
   it("maintains updated_at automatically", async () => {
-    const [before] = await asOwner(db, "select updated_at from projects where slug = 'cyberguard'");
+    const [before] = await asOwner(db, "select updated_at from projects where slug = 'cyberguard-cli'");
     await new Promise((r) => setTimeout(r, 20));
-    const [after] = await asOwner(db, "update projects set sort_order = sort_order where slug = 'cyberguard' returning updated_at");
+    const [after] = await asOwner(db, "update projects set sort_order = sort_order where slug = 'cyberguard-cli' returning updated_at");
     expect(new Date(after!.updated_at as string).getTime()).toBeGreaterThan(new Date(before!.updated_at as string).getTime());
   });
 });

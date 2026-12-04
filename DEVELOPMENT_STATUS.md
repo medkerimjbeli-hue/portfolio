@@ -1,10 +1,31 @@
 # Development Status — Portfolio v1.0
 
-_Last updated: 2026-12-03 (Execution pass 2.0)_
+_Last updated: 2026-12-04 (content completion pass)_
 
 ## Summary
 
-The application is feature-complete locally. Typecheck, lint, all 114 tests (10 files) and the production build pass. The database migrations have been applied to a real Postgres engine (PGlite) and the RLS policies tested there. It is **not** yet connected to a live Supabase project, so the hosted Auth/PostgREST/Storage paths and the dashboard have not been exercised end to end. Not deployed; nothing pushed.
+The portfolio is complete with real, verified content in English and French. It works without a database: the public site renders bundled content from `src/content/portfolio.ts`, and a generated migration seeds the same content into Supabase for editing in `/admin`. Typecheck, lint, all 122 tests (11 files) and the production build pass. Deployed on Netlify (behind Netlify visitor access until the owner turns it off). Not yet connected to a live Supabase project.
+
+## Content pass (2026-12-04)
+
+| Section | Content |
+| --- | --- |
+| Profile | Biography, journey, cybersecurity, entrepreneurship, objectives, interests, location, email, LinkedIn / GitHub / indie-TUN links |
+| Education | ESGITECH (Software Engineering and Computer Systems, cybersecurity, 2026–2031); Baccalaureate in Computer Science 2025, 18.75/20 |
+| Experience (10) | Tunivisions ESGITECH, indie-TUN, JCI Tunisia · JCET, We Are Ben Arous (media), JCI OLM Erriadh, Scouts Radès, Scouts Hammam-Lif, Cyclamen Web TV, plus CRT H-Chât and ICHL 2023 as dateless secondary entries |
+| Projects (6) | We Are Ben Arous, CyberGuard CLI, Space Dodge, Sleepy, SixOneNine, Masroufi, all from the GitHub READMEs. Tool4Scouts excluded (enforced by a test). |
+| Achievements (4) | English Public Speaking (Zone A Top 1 · National Top 3), National CTF participant, cybersecurity awareness event, Regional Chess Champion |
+| Credentials | JCI Presenter & Facilitator (JCET national board, 2025–2026); 11 learning tracks shown as learning, not as certifications |
+| Skills (46, 6 groups) and languages (6, CEFR) | Grouped tags, no percentages |
+
+### Unresolved items (need the owner)
+
+- **Portrait:** no portrait exists in the project, so the monogram placeholder remains. Upload one in `/admin → Profile` (with Supabase) or add it to `profile.portrait_url`.
+- **Learning-track credentials:** no CV or credential links were available, so exact titles, issuers, dates and completion status couldn't be verified. They are shown as "Learning tracks" without dates.
+- **Space Dodge and SixOneNine downloads:** both READMEs point to GitHub Releases, but neither repository has a published release, so no download link is shown. Publish a release and set `website_url`.
+- **Removed from the old seed:** "National Youth Observatory Hackathon, second place" (not in the verified list, and it conflicts with the CTF "participant" entry) and the "Project First Dinar" draft. Re-add them if they are accurate.
+- **Not included:** `ctf-scoreboard` (empty scaffold) and `Rapport-Moral-Scouts-H-Lif` (scouts report site, outside the professional focus).
+- **Contact form:** saves messages only once Supabase is connected. Without it, the form says so and points to the email address.
 
 ## Completed modules
 
@@ -35,16 +56,19 @@ The application is feature-complete locally. Typecheck, lint, all 114 tests (10 
 - **Login throttle moved to the database** (`login_attempts`, no RLS policies, functions only): 5 failures / 15 min per email, 20 / 15 min per IP. Keys are salted SHA-256, never plaintext. The in-memory limiter is kept only as a fallback.
 - **`admins` writes revoked** from client roles at the grant level, in addition to RLS.
 
-## Measured results (local production build, Lighthouse 12, mobile emulation)
+## Measured results (local production build, Lighthouse 12, mobile emulation, 2026-12-04)
 
-| Page | Perf | A11y | Best practices | SEO | LCP | TBT |
-| --- | --- | --- | --- | --- | --- | --- |
-| `/en` | 93 | 100 | 100 | 100 | 3.0 s | 70 ms |
-| `/en/projects` | 93 | 100 | 100 | 100 | 3.0 s | 90 ms |
-| `/fr/contact` | 92 | 100 | 100 | 100 | 3.2 s | 70 ms |
-| `/en/about` | 93 | 100 | 100 | 100 | 3.0 s | 70 ms |
+| Page | Perf | A11y | Best practices | SEO | LCP |
+| --- | --- | --- | --- | --- | --- |
+| `/en` | 92 | 100 | 100 | 100 | 3.2 s |
+| `/fr/about` | 91 | 100 | 100 | 100 | 3.0 s |
+| `/en/projects` | 92 | 100 | 100 | 100 | 3.0 s |
+| `/en/projects/we-are-ben-arous` | 91 | 100 | 100 | 100 | 3.3 s |
+| `/fr/experience` | 92 | 100 | 100 | 100 | 3.2 s |
+| `/fr/achievements` | 93 | 100 | 100 | 100 | 3.0 s |
+| `/en/contact` | 93 | 100 | 100 | 100 | 3.2 s |
 
-These were measured on `localhost` with **no database content** (empty states, no images). Re-measure on the deployed URL with real content.
+These were measured on `localhost` with the bundled content and no images. Re-measure on the deployed URL with real content.
 
 ## Known issues / limitations
 
@@ -57,7 +81,7 @@ These were measured on `localhost` with **no database content** (empty states, n
 
 | Item | Needed for |
 | --- | --- |
-| Supabase project with **all three** migrations applied | All data, auth, media, contact form, login throttle |
+| Supabase project with **all four** migrations applied | All data, auth, media, contact form, login throttle |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Client and server data access |
 | `CONTACT_HASH_SALT` (long random string) | IP/email hashing for rate limits (dev fallback is not for production) |
 | `NEXT_PUBLIC_SITE_URL` | Canonical, sitemap and OG URLs |
@@ -70,7 +94,7 @@ These were measured on `localhost` with **no database content** (empty states, n
 | --- | --- |
 | `tsc --noEmit` | ✅ 0 errors |
 | `eslint .` | ✅ 0 errors, 0 warnings |
-| `vitest run` | ✅ 114 / 114 passed (10 files), including 34 live-Postgres RLS tests |
+| `vitest run` | ✅ 122 / 122 passed (11 files), including 34 live-Postgres RLS tests that apply all four migrations |
 | `next build` | ✅ compiled, static pages generated |
 | HTTP checks on `next start` | ✅ all public routes 200; unknown pages and slugs return real 404; `/admin` → 307 to login; sitemap, robots, icon, OG image 200 |
 | Browser QA (production build) | ✅ theme toggle + persistence, locale switch link, contact validation flags all four fields, no horizontal overflow, no console errors on fresh loads |
@@ -78,11 +102,11 @@ These were measured on `localhost` with **no database content** (empty states, n
 
 ## Deployment status
 
-Not deployed, not pushed. One commit exists (`21dbbb3`). The changes from this pass are uncommitted.
+Deployed on Netlify at https://mkj-portfolio-jbeli.netlify.app (behind Netlify visitor access until the owner turns it off). Pushed to GitHub `main` up to `083d34d`. The content pass is not yet committed or redeployed.
 
 ## Next steps
 
-1. Create the Supabase project, apply the three migrations, create the admin user and `admins` row.
+1. Create the Supabase project, apply the four migrations, create the admin user and `admins` row.
 2. Fill `.env.local`, run `npm run dev`, and click through every dashboard module once.
 3. Replace every placeholder with real profile, portrait and project content.
 4. Commit, push to GitHub, import into Vercel, set the env vars, set the Supabase Auth Site URL.

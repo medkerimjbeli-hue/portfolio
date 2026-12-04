@@ -1,12 +1,13 @@
 import Image from "next/image";
 import type { Metadata } from "next";
-import { User, ExternalLink } from "lucide-react";
+import { User, ExternalLink, MapPin } from "lucide-react";
+import { languages, skillNamesFr } from "@/content/portfolio";
 import { isLocale, pickLocalized, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getEducation, getExperiences, getProfile, getSkills } from "@/lib/data/public";
 import { period } from "@/lib/data/mappers";
 import { buildMetadata } from "@/lib/seo";
-import { isPlaceholder, safeUrl } from "@/lib/utils";
+import { isPlaceholder, localizeName, safeUrl } from "@/lib/utils";
 import { Container, PageHeader } from "@/components/ui/section";
 import { Reveal } from "@/components/motion/reveal";
 
@@ -61,6 +62,13 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
               </div>
             )}
           </Reveal>
+          {profile?.location && (
+            <p className="mt-6 inline-flex items-center gap-2 text-muted">
+              <MapPin className="size-4 text-accent" aria-hidden />
+              <span className="sr-only">{dict.about.location}: </span>
+              {localizeName(profile.location, locale)}
+            </p>
+          )}
           {socials.length > 0 && (
             <div className="mt-6">
               <h2 className="eyebrow mb-3">{dict.about.social}</h2>
@@ -94,8 +102,10 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                     <p className="font-mono text-xs tracking-wider text-muted uppercase">
                       {period(e.start_date, e.end_date, e.is_current, locale, dict.experience.present)}
                     </p>
-                    <h3 className="mt-1 text-lg font-semibold">{[pickLocalized(e.degree, locale), pickLocalized(e.field, locale)].filter(Boolean).join(" — ") || e.institution}</h3>
-                    <p className="text-muted">{e.institution}</p>
+                    <h3 className="mt-1 text-lg font-semibold">{pickLocalized(e.degree, locale) || e.institution}</h3>
+                    <p className="text-muted">
+                      {[localizeName(e.institution, locale), pickLocalized(e.field, locale)].filter((x) => x && !isPlaceholder(x)).join(" · ")}
+                    </p>
                   </li>
                 ))}
               </ul>
@@ -122,7 +132,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                 {leadership.map((l) => (
                   <li key={l.id} className="panel p-5">
                     <h3 className="font-semibold">{pickLocalized(l.role, locale)}</h3>
-                    <p className="text-muted">{l.organization}</p>
+                    <p className="text-muted">{localizeName(l.organization, locale)}</p>
                   </li>
                 ))}
               </ul>
@@ -140,11 +150,11 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
               <div className="space-y-4">
                 {Object.entries(skillGroups).map(([cat, names]) => (
                   <div key={cat}>
-                    <h3 className="mb-2 font-mono text-xs tracking-wider text-muted uppercase">{cat}</h3>
+                    <h3 className="mb-2 font-mono text-xs tracking-wider text-muted uppercase">{dict.about.skillCategories[cat] ?? cat}</h3>
                     <ul className="flex flex-wrap gap-2">
                       {names.map((n) => (
                         <li key={n} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm">
-                          {n}
+                          {(locale === "fr" && skillNamesFr[n]) || n}
                         </li>
                       ))}
                     </ul>
@@ -153,6 +163,19 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
               </div>
             </Block>
           )}
+
+          <Block title={dict.about.languages}>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {languages.map((l) => (
+                <li key={l.code} className="panel flex items-center justify-between gap-4 p-4">
+                  <span className="font-medium">{pickLocalized(l.name, locale)}</span>
+                  <span className="rounded-full border border-line px-2.5 py-0.5 font-mono text-xs text-muted" title={dict.about.cefr}>
+                    {l.level === "native" ? dict.about.native : l.level}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Block>
         </div>
       </Container>
     </>
