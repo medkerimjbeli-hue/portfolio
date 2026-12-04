@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 export const THEME_KEY = "mkj-theme";
 
 /** Inline, render-blocking script: applies the theme before first paint (no flash). */
-export const themeInitScript = `(function(){try{var t=localStorage.getItem("${THEME_KEY}");var d=t?t==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d);}catch(e){document.documentElement.classList.add("dark");}})();`;
+export const themeInitScript = `(function(){document.documentElement.classList.add("js");try{var t=localStorage.getItem("${THEME_KEY}");var d=t?t==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d);}catch(e){document.documentElement.classList.add("dark");}})();`;
 
 export function ThemeToggle({ label }: { label: string }) {
   const [dark, setDark] = useState<boolean | null>(null);

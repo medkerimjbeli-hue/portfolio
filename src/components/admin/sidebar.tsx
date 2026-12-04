@@ -78,7 +78,7 @@ export function AdminSidebar({ email, unread }: { email: string; unread: number 
                 <Icon className="size-4" aria-hidden />
                 <span className="flex-1">{label}</span>
                 {href === "/admin/messages" && unread > 0 && (
-                  <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold text-white">{unread}</span>
+                  <span className="rounded-full bg-accent-strong px-1.5 text-[11px] font-semibold text-white">{unread}</span>
                 )}
               </Link>
             </li>

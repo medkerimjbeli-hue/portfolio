@@ -90,7 +90,7 @@ Open <http://localhost:3000>. You're redirected to `/en` or `/fr` based on your 
 1. Create a project at <https://supabase.com>.
 2. Apply the migrations in order, using **either** of these:
    - **Supabase CLI:** `npx supabase link --project-ref <ref>` and then `npx supabase db push`.
-   - **Dashboard:** open the SQL Editor and run `supabase/migrations/20261128000001_schema.sql`, then `20261128000002_seed.sql`.
+   - **Dashboard:** open the SQL Editor and run, in this order, `supabase/migrations/20261128000001_schema.sql`, `20261128000002_seed.sql` and `20261203000001_security_hardening.sql`. **All three are required:** the third creates the contact-form and login-throttle functions the app calls.
 3. Copy the project URL and anon key into `.env.local` (and later into Vercel).
 
 The schema creates:
@@ -153,7 +153,7 @@ A Supabase user who is **not** in `admins` can sign in to Supabase but is signed
 
 ### Verifying RLS against a live database
 
-The automated tests check the migration's policies statically. To verify them against your real project:
+`tests/db/rls.test.ts` applies every migration to a real Postgres engine (PGlite, in-process) and checks the policies as the `anon`, `authenticated` (non-admin) and admin roles. It stubs Supabase's `auth` and `storage` schemas, so it doesn't exercise PostgREST, GoTrue or Storage themselves. To check your real project as well:
 
 ```sql
 -- As anon: should return only published rows, and 0 contact messages
@@ -175,15 +175,18 @@ npm test
 npm run build
 ```
 
-The suite contains 70 tests across 7 files:
+The suite contains 114 tests across 10 files:
 
 | File | Covers |
 | --- | --- |
 | `i18n.test.ts` | Locale negotiation, path switching, localized fallbacks, EN/FR dictionary parity, no empty strings |
 | `validation.test.ts` | Contact schema, honeypot/timing spam signals, rate limiter, magic-byte upload checks, URL sanitization |
 | `admin-schema.test.ts` | FormData parsing, strict schemas (no column injection), translation split, prototype-key safety |
-| `auth.test.ts` | Admin guard (anonymous / non-admin / admin / unconfigured), action authorization, sign-in and lockout |
-| `database-policies.test.ts` | RLS on every table, published-only reads, admin-only writes, no self-granting admin, storage limits |
+| `auth.test.ts` | Admin guard (anonymous / non-admin / admin / unconfigured), action authorization, sign-in, DB-backed lockout with hashed keys |
+| `database-policies.test.ts` | Static checks of the migration SQL: RLS on every table, published-only reads, admin-only writes, storage limits |
+| `db/rls.test.ts` | **Live Postgres (PGlite):** all migrations applied, then reads/writes as anon, non-admin and admin; contact RPC limits; login throttle; revoked functions |
+| `contact-action.test.ts` | Contact server action: validation, spam traps, RPC call with hashed IP, rate-limited and failure states |
+| `admin-ui.test.tsx` | Admin search/filter/sort/pagination logic, pagination UI, empty state, reveal markup |
 | `components.test.tsx` | Contact form a11y and localized errors, header locale switch and mobile menu, project filtering |
 | `middleware.test.ts` | Locale redirect and cookie persistence, admin fails closed without config |
 

@@ -19,7 +19,7 @@ export interface ProjectCardData {
 
 const statusTone: Record<ProjectStatus, string> = {
   completed: "text-success border-success/30 bg-success/10",
-  in_development: "text-accent-2 border-accent-2/30 bg-accent-2/10",
+  in_development: "text-accent-2-text border-accent-2/30 bg-accent-2/10",
   archived: "text-muted border-line bg-elevated",
   pending_verification: "text-muted border-dashed border-line bg-transparent",
 };

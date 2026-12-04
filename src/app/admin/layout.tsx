@@ -4,6 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import { Toaster } from "sonner";
 import "../globals.css";
 import { themeInitScript } from "@/components/site/theme";
+import { RevealObserver } from "@/components/motion/reveal-observer";
 
 export const metadata: Metadata = {
   title: { default: "Dashboard", template: "%s · Admin" },
@@ -19,6 +20,7 @@ export default function AdminRootLayout({ children }: { children: React.ReactNod
       </head>
       <body className="min-h-screen">
         {children}
+        <RevealObserver />
         <Toaster richColors position="bottom-right" closeButton />
       </body>
     </html>

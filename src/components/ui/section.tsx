@@ -52,11 +52,10 @@ export function PageHeader({ eyebrow, title, lead }: { eyebrow?: string; title: 
     <header className="relative overflow-hidden pt-36 pb-12 sm:pt-44">
       <div aria-hidden className="grid-bg pointer-events-none absolute inset-0" />
       <Container className="relative">
-        <Reveal>
-          {eyebrow && <p className="eyebrow mb-4">{eyebrow}</p>}
-          <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">{title}</h1>
-          {lead && <p className="mt-5 max-w-2xl text-lg text-muted">{lead}</p>}
-        </Reveal>
+        {/* Above the fold: no scroll reveal, so the heading paints immediately (LCP). */}
+        {eyebrow && <p className="eyebrow mb-4">{eyebrow}</p>}
+        <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">{title}</h1>
+        {lead && <p className="mt-5 max-w-2xl text-lg text-muted">{lead}</p>}
       </Container>
     </header>
   );

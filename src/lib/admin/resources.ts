@@ -106,6 +106,7 @@ export const resources: Record<string, ResourceDef> = {
   },
   experiences: {
     key: "experiences",
+    previewPath: (row) => (row.id ? `/admin/preview/experiences/${row.id}` : null),
     table: "experiences",
     label: "Experience",
     singular: "Experience",
@@ -142,6 +143,7 @@ export const resources: Record<string, ResourceDef> = {
   },
   achievements: {
     key: "achievements",
+    previewPath: (row) => (row.id ? `/admin/preview/achievements/${row.id}` : null),
     table: "achievements",
     label: "Achievements",
     singular: "Achievement",
@@ -175,6 +177,7 @@ export const resources: Record<string, ResourceDef> = {
   },
   education: {
     key: "education",
+    previewPath: (row) => (row.id ? `/admin/preview/education/${row.id}` : null),
     table: "education",
     label: "Education",
     singular: "Education entry",
@@ -196,6 +199,7 @@ export const resources: Record<string, ResourceDef> = {
   },
   skills: {
     key: "skills",
+    previewPath: (row) => (row.id ? `/admin/preview/skills/${row.id}` : null),
     table: "skills",
     label: "Skills",
     singular: "Skill",
@@ -222,6 +226,7 @@ export const resources: Record<string, ResourceDef> = {
   },
   certifications: {
     key: "certifications",
+    previewPath: (row) => (row.id ? `/admin/preview/certifications/${row.id}` : null),
     table: "certifications",
     label: "Certifications",
     singular: "Certification",
@@ -256,7 +261,10 @@ export const resources: Record<string, ResourceDef> = {
       { name: "headline", label: "Headline", type: "localizedText", max: 160 },
       { name: "intro", label: "Introduction (hero)", type: "localizedTextarea", max: 600 },
       { name: "biography", label: "Biography", type: "localizedTextarea", max: 10000 },
+      { name: "journey", label: "Development journey", type: "localizedTextarea", max: 5000 },
       { name: "interests", label: "Technical interests", type: "localizedTextarea", max: 3000 },
+      { name: "cybersecurity", label: "Cybersecurity interests", type: "localizedTextarea", max: 3000 },
+      { name: "entrepreneurship", label: "Entrepreneurship", type: "localizedTextarea", max: 3000 },
       { name: "objectives", label: "Professional objectives", type: "localizedTextarea", max: 3000 },
       { name: "location", label: "Location", type: "text", max: 120 },
       { name: "email", label: "Public email", type: "email" },

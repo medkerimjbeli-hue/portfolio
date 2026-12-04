@@ -44,7 +44,7 @@ export function ProjectsExplorer({
               onClick={() => setCategory(c)}
               className={cn(
                 "rounded-full border px-4 py-1.5 text-sm transition",
-                category === c ? "border-accent bg-accent text-white" : "border-line text-muted hover:border-accent/50 hover:text-fg",
+                category === c ? "border-accent-strong bg-accent-strong text-white" : "border-line text-muted hover:border-accent/50 hover:text-fg",
               )}
             >
               {c ?? dict.all}

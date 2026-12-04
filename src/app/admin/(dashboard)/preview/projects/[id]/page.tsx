@@ -26,7 +26,7 @@ export default async function PreviewProject({
   const project = data as Project;
   return (
     <div className="-mx-4 -my-8 sm:-mx-8 lg:-my-10">
-      <div className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-line bg-accent px-4 py-2 text-sm text-white">
+      <div className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-line bg-accent-strong px-4 py-2 text-sm text-white">
         <span>
           Preview · status: <strong>{project.status}</strong>
         </span>

@@ -82,6 +82,10 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
             <Text value={pickLocalized(profile?.biography, locale)} fallback={dict.common.placeholder} />
           </Block>
 
+          <Block title={dict.about.journey}>
+            <Text value={pickLocalized(profile?.journey, locale)} fallback={dict.common.placeholder} />
+          </Block>
+
           <Block title={dict.about.education}>
             {education.length ? (
               <ul className="space-y-6">
@@ -102,6 +106,14 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
 
           <Block title={dict.about.interests}>
             <Text value={pickLocalized(profile?.interests, locale)} fallback={dict.common.placeholder} />
+          </Block>
+
+          <Block title={dict.about.cybersecurity}>
+            <Text value={pickLocalized(profile?.cybersecurity, locale)} fallback={dict.common.placeholder} />
+          </Block>
+
+          <Block title={dict.about.entrepreneurship}>
+            <Text value={pickLocalized(profile?.entrepreneurship, locale)} fallback={dict.common.placeholder} />
           </Block>
 
           <Block title={dict.about.leadership}>

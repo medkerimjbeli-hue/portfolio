@@ -1,24 +1,23 @@
 "use server";
 
-import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { checkSpamSignals, contactSchema, fieldErrors, type ContactField } from "@/lib/validation/contact";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { createPublicClient } from "@/lib/supabase/server";
+import { hashKey } from "@/lib/hash";
 
 export type ContactState =
   | { status: "idle" }
   | { status: "success" }
   | { status: "error"; reason: "validation" | "rate_limited" | "unavailable" | "failure"; fields?: Partial<Record<ContactField, true>> };
 
-const limiter = createRateLimiter({ limit: 3, windowMs: 60 * 60 * 1000 });
-const DB_LIMIT_PER_HOUR = 5;
+// Per-instance burst guard. The authoritative, shared limit (5/hour per IP, 200/hour
+// globally) is enforced inside Postgres by submit_contact_message().
+const burst = createRateLimiter({ limit: 3, windowMs: 10 * 60 * 1000 });
 
-async function clientIpHash() {
+async function clientIp() {
   const h = await headers();
-  const ip = h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const salt = process.env.CONTACT_HASH_SALT || "dev-salt";
-  return createHash("sha256").update(`${salt}:${ip}`).digest("hex");
+  return h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }
 
 export async function submitContact(_prev: ContactState, formData: FormData): Promise<ContactState> {
@@ -41,15 +40,22 @@ export async function submitContact(_prev: ContactState, formData: FormData): Pr
   const db = createPublicClient();
   if (!db) return { status: "error", reason: "unavailable" };
 
-  const ipHash = await clientIpHash();
-  if (!limiter.check(ipHash).ok) return { status: "error", reason: "rate_limited" };
-  const { data: recent, error: rateErr } = await db.rpc("recent_message_count", { p_ip_hash: ipHash, p_minutes: 60 });
-  if (!rateErr && typeof recent === "number" && recent >= DB_LIMIT_PER_HOUR) return { status: "error", reason: "rate_limited" };
+  const ipHash = hashKey(`ip:${await clientIp()}`);
+  if (!burst.check(ipHash).ok) return { status: "error", reason: "rate_limited" };
 
-  const { error } = await db.from("contact_messages").insert({ ...parsed.data, ip_hash: ipHash, status: "new" });
+  const { data, error } = await db.rpc("submit_contact_message", {
+    p_name: parsed.data.name,
+    p_email: parsed.data.email,
+    p_subject: parsed.data.subject,
+    p_message: parsed.data.message,
+    p_locale: parsed.data.locale,
+    p_ip_hash: ipHash,
+  });
   if (error) {
     console.error("[contact]", error.code, error.message);
     return { status: "error", reason: "failure" };
   }
+  if (data === "rate_limited") return { status: "error", reason: "rate_limited" };
+  if (data !== "ok") return { status: "error", reason: "failure" };
   return { status: "success" };
 }

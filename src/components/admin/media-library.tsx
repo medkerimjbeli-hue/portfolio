@@ -83,7 +83,7 @@ export function MediaLibrary({ media }: { media: MediaItem[] }) {
 
       <div role="group" aria-label="Folders" className="flex flex-wrap gap-2">
         {["all", ...folders].map((f) => (
-          <button key={f} type="button" aria-pressed={folder === f} onClick={() => setFolder(f)} className={cn("rounded-full border px-3 py-1 text-sm", folder === f ? "border-accent bg-accent text-white" : "border-line text-muted hover:text-fg")}>
+          <button key={f} type="button" aria-pressed={folder === f} onClick={() => setFolder(f)} className={cn("rounded-full border px-3 py-1 text-sm", folder === f ? "border-accent-strong bg-accent-strong text-white" : "border-line text-muted hover:text-fg")}>
             {f}
           </button>
         ))}

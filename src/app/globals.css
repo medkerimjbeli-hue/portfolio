@@ -11,11 +11,14 @@
   --muted: #656b80;
   --accent: #7545e8;
   --accent-2: #168ed0;
+  /* Text-safe / fill-safe variants (WCAG AA 4.5:1 with white or on light surfaces). */
+  --accent-strong: #7545e8;
+  --accent-2-text: #0c72a9;
   --border: #e0e3ef;
   --glow: rgb(117 69 232 / 0.18);
   --grid-line: rgb(17 19 38 / 0.045);
   --danger: #c2334a;
-  --success: #12805c;
+  --success: #0f7553;
   color-scheme: light;
 }
 .dark {
@@ -26,6 +29,8 @@
   --muted: #a0a6bd;
   --accent: #8b5cf6;
   --accent-2: #38bdf8;
+  --accent-strong: #7c3aed;
+  --accent-2-text: #38bdf8;
   --border: #282e48;
   --glow: rgb(139 92 246 / 0.28);
   --grid-line: rgb(245 245 255 / 0.04);
@@ -42,6 +47,8 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-2-text: var(--accent-2-text);
   --color-line: var(--border);
   --color-danger: var(--danger);
   --color-success: var(--success);
@@ -163,7 +170,8 @@ body {
 
 @keyframes hero-in {
   from {
-    opacity: 0;
+    /* 0.001 not 0: keeps the hero text eligible as the LCP element from first paint. */
+    opacity: 0.001;
     transform: translateY(32px);
     filter: blur(8px);
   }
@@ -173,6 +181,34 @@ body {
     filter: none;
   }
 }
+/* Scroll reveals: hidden only when JS is confirmed running (html.js), see <Reveal/>. */
+.js .reveal {
+  transition:
+    opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) var(--reveal-delay, 0s),
+    transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) var(--reveal-delay, 0s);
+}
+.js .reveal:not(.is-in) {
+  opacity: 0;
+  transform: translateY(24px);
+}
+/* Timeline spine draws itself as the section enters. */
+.timeline-spine {
+  transform-origin: top;
+  transition: transform 1.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.js .reveal:not(.is-in) .timeline-spine {
+  transform: scaleY(0);
+}
+@media (prefers-reduced-motion: reduce), print {
+  .js .reveal:not(.is-in) {
+    opacity: 1;
+    transform: none;
+  }
+  .js .reveal:not(.is-in) .timeline-spine {
+    transform: none;
+  }
+}
+
 @keyframes page-in {
   from {
     opacity: 0.001;

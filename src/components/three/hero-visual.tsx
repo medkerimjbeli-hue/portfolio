@@ -37,8 +37,12 @@ export function HeroVisual() {
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-    if (!reduce && supportsWebGL() && !(mem && mem < 3)) {
+    const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+    const mem = nav.deviceMemory;
+    // Phones/tablets keep the static fallback: parsing Three.js on a mobile CPU costs
+    // more main-thread time than the effect is worth there.
+    const smallOrTouch = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+    if (!reduce && !smallOrTouch && !nav.connection?.saveData && supportsWebGL() && !(mem && mem < 3)) {
       const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 200));
       idle(() => setEnabled(true));
     }

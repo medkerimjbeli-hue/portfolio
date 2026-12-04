@@ -1,34 +1,24 @@
-"use client";
-
-import { motion, useReducedMotion } from "motion/react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /**
- * Scroll-triggered reveal. Content is always rendered (SSR) and visible to crawlers;
- * with reduced motion it renders without animation.
+ * Scroll-triggered reveal. Server-rendered and visible by default: elements are only
+ * hidden once the inline boot script has added `.js` to <html>, and the
+ * <RevealObserver/> reveals them as they enter the viewport. Without JS, or with
+ * reduced motion, content is simply shown.
  */
 export function Reveal({
   children,
   className,
   delay = 0,
-  as = "div",
+  as: Comp = "div",
 }: {
   children: ReactNode;
   className?: string;
   delay?: number;
-  as?: "div" | "li" | "article";
+  as?: "div" | "li" | "article" | "section";
 }) {
-  const reduce = useReducedMotion();
-  const Comp = motion[as];
-  if (reduce) return <Comp className={className}>{children}</Comp>;
   return (
-    <Comp
-      className={className}
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.7, delay, ease: [0.2, 0.8, 0.2, 1] }}
-    >
+    <Comp className={className ? `reveal ${className}` : "reveal"} style={{ "--reveal-delay": `${delay}s` } as CSSProperties}>
       {children}
     </Comp>
   );

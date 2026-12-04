@@ -19,6 +19,9 @@ export interface Profile {
   biography: Localized;
   objectives: Localized;
   interests: Localized;
+  journey: Localized;
+  cybersecurity: Localized;
+  entrepreneurship: Localized;
   location: string | null;
   email: string | null;
   portrait_url: string | null;

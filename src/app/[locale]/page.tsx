@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const d = getDictionary(locale);
-  return buildMetadata({ locale, path: "", title: d.meta.title, description: d.meta.description });
+  return { ...buildMetadata({ locale, path: "", title: d.meta.title, description: d.meta.description }), title: { absolute: d.meta.title } };
 }
 
 const icons = [Code2, ShieldCheck, Rocket, Users];

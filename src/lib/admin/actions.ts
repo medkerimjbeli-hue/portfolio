@@ -8,6 +8,8 @@ import { getResource } from "./resources";
 import { buildResourceSchema, formDataToValues, splitValues } from "./schema";
 import { detectImageType, MAX_UPLOAD_BYTES } from "./upload";
 import { createSessionClient } from "@/lib/supabase/server";
+import { headers } from "next/headers";
+import { hashKey } from "@/lib/hash";
 
 export type ActionResult = { ok: true; message?: string; id?: string } | { ok: false; error: string; fieldErrors?: Record<string, string> };
 
@@ -264,31 +266,49 @@ export async function saveSettings(formData: FormData): Promise<ActionResult> {
 
 // ---------- Auth ----------
 const loginSchema = z.object({ email: z.string().trim().email().max(254), password: z.string().min(8).max(200) });
+// Fallback only: used if the database throttle functions are unreachable. The shared,
+// authoritative lockout lives in Postgres (login_attempts / login_is_locked).
 const loginLimiter = new Map<string, { n: number; until: number }>();
+const LOCKED = "Too many attempts. Try again in 15 minutes.";
 
 export async function signIn(_prev: { error?: string } | null, formData: FormData): Promise<{ error?: string }> {
   const parsed = loginSchema.safeParse({ email: formData.get("email"), password: formData.get("password") });
   if (!parsed.success) return { error: "Invalid email or password." };
-  const key = parsed.data.email.toLowerCase();
+  const email = parsed.data.email.toLowerCase();
+  const h = await headers();
+  const ip = h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const keys = [hashKey(`login-email:${email}`), hashKey(`login-ip:${ip}`)];
   const now = Date.now();
-  const entry = loginLimiter.get(key);
-  if (entry && entry.until > now && entry.n >= 5) return { error: "Too many attempts. Try again in 15 minutes." };
+  const entry = loginLimiter.get(email);
+  if (entry && entry.until > now && entry.n >= 5) return { error: LOCKED };
 
   const supabase = await createSessionClient();
   if (!supabase) return { error: "Supabase is not configured. See README." };
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+
+  // Email key: 5 failures / 15 min. IP key: 20 failures / 15 min (slows credential stuffing).
+  const [byEmail, byIp] = await Promise.all([
+    supabase.rpc("login_is_locked", { p_key_hash: keys[0], p_max: 5, p_minutes: 15 }),
+    supabase.rpc("login_is_locked", { p_key_hash: keys[1], p_max: 20, p_minutes: 15 }),
+  ]);
+  if (byEmail.data === true || byIp.data === true) return { error: LOCKED };
+  const record = (ok: boolean) => Promise.all(keys.map((k) => supabase.rpc("record_login_attempt", { p_key_hash: k, p_succeeded: ok })));
+
+  const { error } = await supabase.auth.signInWithPassword({ email, password: parsed.data.password });
   if (error) {
+    await record(false);
     const e = entry && entry.until > now ? entry : { n: 0, until: now + 15 * 60_000 };
     e.n += 1;
-    loginLimiter.set(key, e);
+    loginLimiter.set(email, e);
     return { error: "Invalid email or password." };
   }
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (isAdmin !== true) {
+    await record(false);
     await supabase.auth.signOut();
     return { error: "This account is not authorized to access the dashboard." };
   }
-  loginLimiter.delete(key);
+  await record(true);
+  loginLimiter.delete(email);
   redirect("/admin");
 }
 

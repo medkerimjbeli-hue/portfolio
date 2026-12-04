@@ -12,6 +12,7 @@ import { safeUrl } from "@/lib/utils";
 import { Header } from "@/components/site/header";
 import { Footer } from "@/components/site/footer";
 import { CursorGlow } from "@/components/site/cursor-glow";
+import { RevealObserver } from "@/components/motion/reveal-observer";
 import { themeInitScript } from "@/components/site/theme";
 
 export const revalidate = 300;
@@ -37,9 +38,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const title = seo?.title?.[locale] || dict.meta.title;
   const description = seo?.description?.[locale] || dict.meta.description;
   return {
-    metadataBase: new URL(siteUrl),
-    title: { default: title, template: "%s · Mohamed Kerim Jbeli" },
     ...buildMetadata({ locale, path: "", title, description }),
+    metadataBase: new URL(siteUrl),
+    // Must come after the spread so the template is not overwritten by the plain title.
+    title: { default: title, template: "%s · Mohamed Kerim Jbeli" },
   };
 }
 
@@ -69,6 +71,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           {dict.nav.skip}
         </a>
         <CursorGlow />
+        <RevealObserver />
         <Header locale={locale} nav={dict.nav} />
         <main id="main" className="relative z-10">
           {children}

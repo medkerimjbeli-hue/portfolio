@@ -19,7 +19,9 @@ export function buildMetadata({
   const url = `${siteUrl}/${locale}${path}`;
   const languages: Record<string, string> = Object.fromEntries(locales.map((l) => [l, `${siteUrl}/${l}${path}`]));
   languages["x-default"] = `${siteUrl}/en${path}`;
-  const images = image ? [{ url: image }] : undefined;
+  // Fall back to the generated per-locale social card so every page shares an image.
+  const ogImage = image || `${siteUrl}/${locale}/opengraph-image`;
+  const images = [{ url: ogImage, width: image ? undefined : 1200, height: image ? undefined : 630 }];
   return {
     title,
     description,
@@ -34,7 +36,7 @@ export function buildMetadata({
       alternateLocale: locale === "fr" ? ["en_US"] : ["fr_FR"],
       images,
     },
-    twitter: { card: "summary_large_image", title, description, images: image ? [image] : undefined },
+    twitter: { card: "summary_large_image", title, description, images: [ogImage] },
   };
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { isLocale, defaultLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
@@ -9,6 +10,9 @@ export default function NotFound() {
   const seg = usePathname()?.split("/")[1];
   const locale = isLocale(seg) ? seg : defaultLocale;
   const d = getDictionary(locale).notFound;
+  useEffect(() => {
+    document.title = `${d.title} · Mohamed Kerim Jbeli`;
+  }, [d.title]);
   return (
     <section className="relative grid min-h-[80vh] place-items-center overflow-hidden px-4 pt-24 text-center">
       <div aria-hidden className="grid-bg absolute inset-0" />

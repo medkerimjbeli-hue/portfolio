@@ -48,7 +48,7 @@ export function Header({ locale, nav }: { locale: Locale; nav: Dictionary["nav"]
           scrolled || open ? "glass shadow-[0_10px_40px_-20px_rgb(0_0_0/0.4)]" : "border border-transparent",
         )}
       >
-        <Link href={`/${locale}`} className="group flex items-center gap-2.5 font-semibold tracking-tight">
+        <Link href={`/${locale}`} aria-label={`MKJ Mohamed Kerim Jbeli — ${nav.home}`} className="group flex items-center gap-2.5 font-semibold tracking-tight">
           <span
             aria-hidden
             className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-accent to-accent-2 font-mono text-xs text-white"
@@ -83,7 +83,7 @@ export function Header({ locale, nav }: { locale: Locale; nav: Dictionary["nav"]
             href={switchLocalePath(pathname, other)}
             hrefLang={other}
             lang={other}
-            aria-label={nav.languageLabel}
+            aria-label={`${other.toUpperCase()} — ${nav.languageLabel}`}
             className="rounded-lg px-2.5 py-2 font-mono text-xs uppercase tracking-wider text-muted transition hover:bg-elevated hover:text-fg"
           >
             {other}

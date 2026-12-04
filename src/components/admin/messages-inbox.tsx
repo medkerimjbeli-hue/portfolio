@@ -8,7 +8,7 @@ import type { ContactMessage } from "@/lib/types";
 import { deleteMessage, setMessageStatus, type ActionResult } from "@/lib/admin/actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "./confirm";
-import { StatusPill } from "./resource-table";
+import { PAGE_SIZE, Pagination, StatusPill } from "./resource-table";
 import { cn } from "@/lib/utils";
 
 export function MessagesInbox({ messages }: { messages: ContactMessage[] }) {
@@ -16,6 +16,7 @@ export function MessagesInbox({ messages }: { messages: ContactMessage[] }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(messages[0]?.id ?? null);
   const [confirm, setConfirm] = useState(false);
+  const [page, setPage] = useState(1);
   const [pending, start] = useTransition();
   const router = useRouter();
 
@@ -25,6 +26,9 @@ export function MessagesInbox({ messages }: { messages: ContactMessage[] }) {
       (m) => (filter === "all" || m.status === filter) && (!q || `${m.name} ${m.email} ${m.subject} ${m.message}`.toLowerCase().includes(q)),
     );
   }, [messages, filter, query]);
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const safePage = Math.min(page, pages);
+  const visible = list.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   const current = messages.find((m) => m.id === selected) ?? null;
 
   function run(p: Promise<ActionResult>) {
@@ -51,11 +55,17 @@ export function MessagesInbox({ messages }: { messages: ContactMessage[] }) {
           <label className="relative block">
             <span className="sr-only">Search messages</span>
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search…" className="field pl-9" />
+            <input type="search" value={query} onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }} placeholder="Search…" className="field pl-9" />
           </label>
           <div role="group" aria-label="Filter" className="flex gap-1">
             {(["all", "new", "read", "archived"] as const).map((f) => (
-              <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={cn("rounded-lg px-2.5 py-1 text-xs capitalize", filter === f ? "bg-accent text-white" : "text-muted hover:bg-elevated")}>
+              <button key={f} type="button" aria-pressed={filter === f} onClick={() => {
+                setFilter(f);
+                setPage(1);
+              }} className={cn("rounded-lg px-2.5 py-1 text-xs capitalize", filter === f ? "bg-accent-strong text-white" : "text-muted hover:bg-elevated")}>
                 {f}
               </button>
             ))}
@@ -63,7 +73,7 @@ export function MessagesInbox({ messages }: { messages: ContactMessage[] }) {
         </div>
         <ul className="max-h-[65vh] divide-y divide-line overflow-auto">
           {list.length === 0 && <li className="p-6 text-center text-sm text-muted">No messages match.</li>}
-          {list.map((m) => (
+          {visible.map((m) => (
             <li key={m.id}>
               <button type="button" onClick={() => open(m)} aria-current={selected === m.id} className={cn("block w-full px-4 py-3 text-left transition hover:bg-elevated", selected === m.id && "bg-elevated")}>
                 <span className="flex items-center justify-between gap-2">
@@ -75,6 +85,7 @@ export function MessagesInbox({ messages }: { messages: ContactMessage[] }) {
             </li>
           ))}
         </ul>
+        <Pagination page={safePage} pages={pages} onPage={setPage} />
       </div>
 
       <div className="panel p-6" aria-busy={pending}>

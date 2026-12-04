@@ -36,7 +36,7 @@ describe("ContactForm", () => {
 describe("Header navigation", () => {
   it("links the language switcher to the same page in the other locale", () => {
     render(<Header locale="en" nav={getDictionary("en").nav} />);
-    const link = screen.getByRole("link", { name: getDictionary("en").nav.languageLabel });
+    const link = screen.getByRole("link", { name: new RegExp(getDictionary("en").nav.languageLabel) });
     expect(link).toHaveAttribute("href", "/fr/projects/we-are-ben-arous");
   });
 

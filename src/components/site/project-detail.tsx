@@ -48,7 +48,7 @@ export function ProjectDetail({ project, locale, dict }: { project: Project; loc
           <Link href={`/${locale}/projects`} className="inline-flex items-center gap-2 text-sm text-muted hover:text-fg">
             <ArrowLeft className="size-4" aria-hidden /> {d.back}
           </Link>
-          <Reveal className="mt-8">
+          <div className="mt-8">
             <div className="flex flex-wrap items-center gap-3">
               <StatusBadge status={project.project_status} label={d.status[project.project_status]} />
               <span className="font-mono text-xs tracking-wider text-muted uppercase">{project.category}</span>
@@ -69,7 +69,7 @@ export function ProjectDetail({ project, locale, dict }: { project: Project; loc
                 )}
               </div>
             )}
-          </Reveal>
+          </div>
         </Container>
       </header>
 

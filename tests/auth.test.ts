@@ -4,11 +4,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * Authentication/authorization tests for the server-side guard and admin actions.
  * Supabase is mocked so we can simulate anonymous, non-admin and admin sessions.
  */
-const state: { user: { id: string; email: string } | null; isAdmin: boolean; configured: boolean; writes: string[] } = {
+const state: {
+  user: { id: string; email: string } | null;
+  isAdmin: boolean;
+  configured: boolean;
+  writes: string[];
+  failures: Map<string, number>;
+} = {
   user: null,
   isAdmin: false,
   configured: true,
   writes: [],
+  failures: new Map(),
 };
 
 function chain(table: string) {
@@ -30,6 +37,7 @@ function chain(table: string) {
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-real-ip": "203.0.113.7" }) }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT:${url}`);
@@ -52,7 +60,17 @@ vi.mock("@/lib/supabase/server", () => ({
               state.user = null;
             },
           },
-          rpc: async (fn: string) => (fn === "is_admin" ? { data: !!state.user && state.isAdmin, error: null } : { data: null, error: null }),
+          // Mirrors the database throttle functions (login_is_locked / record_login_attempt).
+          rpc: async (fn: string, args: Record<string, unknown> = {}) => {
+            if (fn === "is_admin") return { data: !!state.user && state.isAdmin, error: null };
+            const key = String(args.p_key_hash);
+            if (fn === "login_is_locked") return { data: (state.failures.get(key) ?? 0) >= Number(args.p_max), error: null };
+            if (fn === "record_login_attempt") {
+              state.failures.set(key, args.p_succeeded ? 0 : (state.failures.get(key) ?? 0) + 1);
+              return { data: null, error: null };
+            }
+            return { data: null, error: null };
+          },
           from: (t: string) => chain(t),
         }
       : null,
@@ -74,6 +92,7 @@ beforeEach(() => {
   state.isAdmin = false;
   state.configured = true;
   state.writes = [];
+  state.failures = new Map();
 });
 
 describe("admin guard", () => {
@@ -174,11 +193,13 @@ describe("sign in", () => {
     await expect(actions.signIn(null, f)).rejects.toThrow("REDIRECT:/admin");
   });
 
-  it("locks out after repeated failures", async () => {
+  it("locks out after repeated failures via the shared database throttle", async () => {
     const f = new FormData();
     f.set("email", "lock@b.co");
     f.set("password", "wrong-password");
     for (let i = 0; i < 5; i++) await actions.signIn(null, f);
+    // Every failure was recorded under hashed keys only (no raw email/IP stored).
+    for (const k of state.failures.keys()) expect(k).toMatch(/^[a-f0-9]{64}$/);
     f.set("password", "correct-password");
     expect((await actions.signIn(null, f)).error).toMatch(/Too many attempts/);
   });
