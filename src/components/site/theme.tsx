@@ -5,8 +5,14 @@ import { useEffect, useState } from "react";
 
 export const THEME_KEY = "mkj-theme";
 
-/** Inline, render-blocking script: applies the theme before first paint (no flash). */
-export const themeInitScript = `(function(){document.documentElement.classList.add("js");try{var t=localStorage.getItem("${THEME_KEY}");var d=t?t==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d);}catch(e){document.documentElement.classList.add("dark");}})();`;
+/**
+ * Inline, render-blocking script: applies the theme before first paint (no flash).
+ *
+ * It also removes the promotional comment Netlify injects at the top of <head> on production
+ * deploys (plus the whitespace around it). React hydrates the whole document, so that extra
+ * node otherwise triggers hydration error #418 and a full client re-render.
+ */
+export const themeInitScript = `(function(){try{var h=document.head;for(var i=h.childNodes.length-1;i>=0;i--){var n=h.childNodes[i];if((n.nodeType===8&&/hosted on Netlify/.test(n.nodeValue||""))||(n.nodeType===3&&!/\\S/.test(n.nodeValue||"")))h.removeChild(n);}}catch(e){}document.documentElement.classList.add("js");try{var t=localStorage.getItem("${THEME_KEY}");var d=t?t==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d);}catch(e){document.documentElement.classList.add("dark");}})();`;
 
 export function ThemeToggle({ label }: { label: string }) {
   const [dark, setDark] = useState<boolean | null>(null);
