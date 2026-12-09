@@ -265,21 +265,24 @@ export async function saveSettings(formData: FormData): Promise<ActionResult> {
 }
 
 // ---------- Auth ----------
-const loginSchema = z.object({ email: z.string().trim().email().max(254), password: z.string().min(8).max(200) });
+const loginSchema = z.object({ username: z.string().trim().min(3).max(80), password: z.string().min(8).max(200) });
 // Fallback only: used if the database throttle functions are unreachable. The shared,
 // authoritative lockout lives in Postgres (login_attempts / login_is_locked).
 const loginLimiter = new Map<string, { n: number; until: number }>();
 const LOCKED = "Too many attempts. Try again in 15 minutes.";
 
 export async function signIn(_prev: { error?: string } | null, formData: FormData): Promise<{ error?: string }> {
-  const parsed = loginSchema.safeParse({ email: formData.get("email"), password: formData.get("password") });
-  if (!parsed.success) return { error: "Invalid email or password." };
-  const email = parsed.data.email.toLowerCase();
+  const parsed = loginSchema.safeParse({ username: formData.get("username"), password: formData.get("password") });
+  if (!parsed.success) return { error: "Invalid username or password." };
+  const configuredUsername = process.env.ADMIN_LOGIN_USERNAME?.trim();
+  const email = process.env.ADMIN_LOGIN_EMAIL?.trim().toLowerCase();
+  if (!configuredUsername || !email) return { error: "Admin login is not configured. Set ADMIN_LOGIN_USERNAME and ADMIN_LOGIN_EMAIL." };
+  if (parsed.data.username.toLowerCase() !== configuredUsername.toLowerCase()) return { error: "Invalid username or password." };
   const h = await headers();
   const ip = h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const keys = [hashKey(`login-email:${email}`), hashKey(`login-ip:${ip}`)];
+  const keys = [hashKey(`login-username:${parsed.data.username.toLowerCase()}`), hashKey(`login-ip:${ip}`)];
   const now = Date.now();
-  const entry = loginLimiter.get(email);
+  const entry = loginLimiter.get(parsed.data.username.toLowerCase());
   if (entry && entry.until > now && entry.n >= 5) return { error: LOCKED };
 
   const supabase = await createSessionClient();
@@ -298,7 +301,7 @@ export async function signIn(_prev: { error?: string } | null, formData: FormDat
     await record(false);
     const e = entry && entry.until > now ? entry : { n: 0, until: now + 15 * 60_000 };
     e.n += 1;
-    loginLimiter.set(email, e);
+    loginLimiter.set(parsed.data.username.toLowerCase(), e);
     return { error: "Invalid email or password." };
   }
   const { data: isAdmin } = await supabase.rpc("is_admin");
@@ -308,7 +311,7 @@ export async function signIn(_prev: { error?: string } | null, formData: FormDat
     return { error: "This account is not authorized to access the dashboard." };
   }
   await record(true);
-  loginLimiter.delete(email);
+  loginLimiter.delete(parsed.data.username.toLowerCase());
   redirect("/admin");
 }
 
