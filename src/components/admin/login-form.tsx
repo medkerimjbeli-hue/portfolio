@@ -9,16 +9,16 @@ export function LoginForm() {
   return (
     <form action={action} className="mt-6 space-y-4">
       <div>
-        <label htmlFor="email" className="mb-1.5 block text-sm font-medium">
-          Email
+        <label htmlFor="username" className="mb-1.5 block text-sm font-medium">
+          Username
         </label>
-        <input id="email" name="email" type="email" autoComplete="username" required className="field" />
+        <input id="username" name="username" type="text" autoComplete="username" required minLength={3} maxLength={80} className="field" />
       </div>
       <div>
         <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
           Password
         </label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required minLength={8} className="field" />
+        <input id="password" name="password" type="password" autoComplete="current-password" required minLength={8} maxLength={200} className="field" />
       </div>
       {state?.error && (
         <p role="alert" className="text-sm text-danger">
