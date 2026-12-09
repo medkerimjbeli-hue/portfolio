@@ -302,7 +302,7 @@ export async function signIn(_prev: { error?: string } | null, formData: FormDat
     const e = entry && entry.until > now ? entry : { n: 0, until: now + 15 * 60_000 };
     e.n += 1;
     loginLimiter.set(parsed.data.username.toLowerCase(), e);
-    return { error: "Invalid email or password." };
+    return { error: "Invalid username or password." };
   }
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (isAdmin !== true) {
